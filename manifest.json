@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "Job Tracker",
+  "version": "1.0.0",
+  "description": "Detect job postings, edit details, and save to your Google Sheet.",
+  "permissions": ["identity", "storage", "scripting", "activeTab", "notifications"],
+  "oauth2": {
+    "client_id": "970999921203-vkhnog33lh17kcos1ankdv5oqipob167.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/spreadsheets"
+    ]
+  },
+  "host_permissions": [
+    "*://*.linkedin.com/*",
+    "*://*.lever.co/*",
+    "*://*.greenhouse.io/*",
+    "*://*.myworkdayjobs.com/*",
+    "*://*.indeed.com/*",
+    "https://www.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.linkedin.com/*",
+        "*://*.lever.co/*",
+        "*://*.greenhouse.io/*",
+        "*://*.myworkdayjobs.com/*",
+        "*://*.indeed.com/*"
+      ],
+      "js": ["src/content/content.js"],
+      "css": ["src/content/styles.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": { "default_popup": "src/ui/popup.html", "default_title": "Job Tracker" },
+  "options_page": "src/ui/options.html",
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "web_accessible_resources": [{
+    "resources": [
+      "src/ui/injected-panel.html",
+      "src/ui/injected-panel.css",
+      "src/ui/injected-panel.js",
+      "oauth-checker.html",
+      "oauth-debug.html",
+      "service-worker-test.html",
+      "OAUTH_FIX.md"
+    ],
+    "matches": ["<all_urls>"]
+  }]
+}

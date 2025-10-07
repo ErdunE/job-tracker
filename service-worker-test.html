@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extension Service Worker Tester</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .status-box {
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+            font-weight: 500;
+        }
+        .success { background: #d1fae5; border: 1px solid #a7f3d0; color: #065f46; }
+        .error { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+        .info { background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af; }
+        .warning { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+        .button {
+            background: #0077b5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .button:hover { background: #005885; }
+        .code {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            margin: 8px 0;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 16px;
+            border-left: 4px solid #0077b5;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Service Worker Test & Verification</h1>
+        
+        <div class="step">
+            <h3>Step 1: Check Extension Context</h3>
+            <button class="button" onclick="checkExtensionContext()">Check Extension Context</button>
+            <div id="context-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 2: Test Service Worker Communication</h3>
+            <button class="button" onclick="testServiceWorker()">Test Service Worker</button>
+            <div id="worker-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 3: Verify Background Script Logs</h3>
+            <div class="info status-box">
+                <h4>Manual Check Required:</h4>
+                <p>1. Go to <code>chrome://extensions/</code></p>
+                <p>2. Find "Job Tracker" extension</p>
+                <p>3. Click "Service Worker" link</p>
+                <p>4. Check console for these logs:</p>
+                <div class="code">
+                    🚀 Job Tracker background service worker starting...<br>
+                    Job Tracker background service worker loaded<br>
+                    Extension ID: [your-extension-id]<br>
+                    Redirect URI: https://[extension-id].chromiumapp.org/
+                </div>
+            </div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 4: Test OAuth Flow</h3>
+            <button class="button" onclick="testOAuthFlow()">Test OAuth Flow</button>
+            <div id="oauth-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 5: Full System Check</h3>
+            <button class="button" onclick="runFullCheck()">Run Full System Check</button>
+            <div id="full-check-status"></div>
+        </div>
+    </div>
+
+    <script>
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status-box ${type}">${message}</div>`;
+        }
+        
+        async function checkExtensionContext() {
+            try {
+                showStatus('context-status', 'Checking extension context...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const extensionId = chrome.runtime.id;
+                    const manifest = chrome.runtime.getManifest();
+                    
+                    showStatus('context-status', `
+                        ✅ Extension context active<br>
+                        📋 Extension ID: <code>${extensionId}</code><br>
+                        🏷️ Name: ${manifest.name}<br>
+                        📱 Version: ${manifest.version}<br>
+                        🔧 Manifest Version: ${manifest.manifest_version}<br>
+                        🔧 Service Worker: ${manifest.background?.service_worker}<br>
+                        🔧 Module Type: ${manifest.background?.type || 'Not specified'}
+                    `, 'success');
+                } else {
+                    showStatus('context-status', '❌ Extension context not available. Please open this page through the extension.', 'error');
+                }
+            } catch (error) {
+                showStatus('context-status', `❌ Error checking context: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testServiceWorker() {
+            try {
+                showStatus('worker-status', 'Testing service worker communication...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    // Test basic message passing
+                    const response = await chrome.runtime.sendMessage({
+                        type: 'GET_SETTINGS'
+                    });
+                    
+                    if (response && response.success !== undefined) {
+                        showStatus('worker-status', `
+                            ✅ Service worker communication successful!<br>
+                            📨 Message sent and received<br>
+                            📋 Response: ${JSON.stringify(response).substring(0, 100)}...
+                        `, 'success');
+                    } else {
+                        showStatus('worker-status', `
+                            ⚠️ Service worker responded but format unexpected<br>
+                            📋 Response: ${JSON.stringify(response)}
+                        `, 'warning');
+                    }
+                } else {
+                    showStatus('worker-status', '❌ Extension context not available', 'error');
+                }
+            } catch (error) {
+                showStatus('worker-status', `❌ Service worker communication failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testOAuthFlow() {
+            try {
+                showStatus('oauth-status', 'Testing OAuth flow...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const response = await chrome.runtime.sendMessage({
+                        type: 'OAUTH_LOGIN'
+                    });
+                    
+                    if (response.success) {
+                        showStatus('oauth-status', `
+                            ✅ OAuth flow successful!<br>
+                            🎉 Access token received<br>
+                            ⏰ Expires at: ${new Date(response.expiresAt).toLocaleString()}
+                        `, 'success');
+                    } else {
+                        if (response.error.includes('redirect_uri_mismatch')) {
+                            showStatus('oauth-status', `
+                                ⚠️ OAuth failed: redirect_uri_mismatch<br>
+                                🔧 Need to add redirect URI to Google Cloud Console<br>
+                                📋 Error: ${response.error}
+                            `, 'warning');
+                        } else {
+                            showStatus('oauth-status', `❌ OAuth failed: ${response.error}`, 'error');
+                        }
+                    }
+                } else {
+                    showStatus('oauth-status', '❌ Extension context not available', 'error');
+                }
+            } catch (error) {
+                showStatus('oauth-status', `❌ OAuth test failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function runFullCheck() {
+            try {
+                showStatus('full-check-status', 'Running full system check...', 'info');
+                
+                let results = [];
+                
+                // Check extension context
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    results.push('✅ Extension context available');
+                    
+                    // Check manifest
+                    const manifest = chrome.runtime.getManifest();
+                    if (manifest.background?.type === 'module') {
+                        results.push('✅ Service worker configured as module');
+                    } else {
+                        results.push('❌ Service worker not configured as module');
+                    }
+                    
+                    // Check OAuth config
+                    if (manifest.oauth2?.client_id) {
+                        results.push('✅ OAuth2 client ID configured');
+                    } else {
+                        results.push('❌ OAuth2 client ID missing');
+                    }
+                    
+                    // Test service worker
+                    try {
+                        const response = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
+                        if (response) {
+                            results.push('✅ Service worker responding');
+                        } else {
+                            results.push('❌ Service worker not responding');
+                        }
+                    } catch (error) {
+                        results.push(`❌ Service worker error: ${error.message}`);
+                    }
+                    
+                    // Check storage
+                    try {
+                        const storage = await chrome.storage.local.get(['access_token']);
+                        if (storage.access_token) {
+                            results.push('✅ Access token found in storage');
+                        } else {
+                            results.push('⚠️ No access token in storage (sign in required)');
+                        }
+                    } catch (error) {
+                        results.push(`❌ Storage error: ${error.message}`);
+                    }
+                    
+                } else {
+                    results.push('❌ Extension context not available');
+                }
+                
+                const hasErrors = results.some(r => r.includes('❌'));
+                const type = hasErrors ? 'error' : 'success';
+                
+                showStatus('full-check-status', `
+                    <h4>System Check Results:</h4>
+                    ${results.map(r => `<p>${r}</p>`).join('')}
+                `, type);
+                
+            } catch (error) {
+                showStatus('full-check-status', `❌ Full check failed: ${error.message}`, 'error');
+            }
+        }
+        
+        // Auto-run context check on load
+        window.addEventListener('load', () => {
+            checkExtensionContext();
+        });
+    </script>
+</body>
+</html>

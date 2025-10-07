@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAuth2 Debug & Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .status-box {
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+            font-weight: 500;
+        }
+        .success { background: #d1fae5; border: 1px solid #a7f3d0; color: #065f46; }
+        .error { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+        .info { background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af; }
+        .warning { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; }
+        .button {
+            background: #0077b5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .button:hover { background: #005885; }
+        .button.alt { background: #059669; }
+        .button.alt:hover { background: #047857; }
+        .code {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            margin: 8px 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 16px;
+            border-left: 4px solid #0077b5;
+            background: #f8fafc;
+        }
+        .logs {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 16px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 OAuth2 Debug & Test Center</h1>
+        
+        <div class="info status-box">
+            <h3>🎯 Purpose</h3>
+            <p>This page helps debug OAuth2 issues and test both authentication methods.</p>
+        </div>
+        
+        <div class="step">
+            <h3>Step 1: Extension Configuration Check</h3>
+            <button class="button" onclick="checkConfig()">Check Configuration</button>
+            <div id="config-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 2: OAuth2 Method 1 - launchWebAuthFlow</h3>
+            <p>Tests the standard OAuth2 flow with explicit URL construction.</p>
+            <button class="button" onclick="testOAuth1()">Test OAuth Method 1</button>
+            <div id="oauth1-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 3: OAuth2 Method 2 - getAuthToken</h3>
+            <p>Tests the Chrome Identity API getAuthToken method (uses manifest oauth2 config).</p>
+            <button class="button alt" onclick="testOAuth2()">Test OAuth Method 2</button>
+            <div id="oauth2-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 4: Token Storage Check</h3>
+            <button class="button" onclick="checkToken()">Check Stored Token</button>
+            <div id="token-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 5: Real-time Logs</h3>
+            <p>Monitor background script console for detailed OAuth flow logs.</p>
+            <button class="button" onclick="clearLogs()">Clear Logs</button>
+            <button class="button" onclick="exportLogs()">Export Logs</button>
+            <div id="logs" class="logs">Logs will appear here...</div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 6: Manual Debugging</h3>
+            <div class="warning status-box">
+                <h4>🔍 Manual Steps:</h4>
+                <p>1. Open <code>chrome://extensions/</code></p>
+                <p>2. Find "Job Tracker" and click "Service Worker"</p>
+                <p>3. Watch console logs during OAuth flow</p>
+                <p>4. Look for popup blocker warnings in browser</p>
+                <p>5. Check if Google OAuth consent screen appears</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let logs = [];
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            logs.push(logEntry);
+            
+            const logsDiv = document.getElementById('logs');
+            logsDiv.textContent = logs.join('\n');
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+        }
+        
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status-box ${type}">${message}</div>`;
+        }
+        
+        async function checkConfig() {
+            try {
+                addLog('🔍 Checking extension configuration...');
+                showStatus('config-status', 'Checking configuration...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const extensionId = chrome.runtime.id;
+                    const manifest = chrome.runtime.getManifest();
+                    
+                    const configInfo = `
+                        ✅ Extension context active<br>
+                        📋 Extension ID: <code>${extensionId}</code><br>
+                        🏷️ Name: ${manifest.name}<br>
+                        🔧 Service Worker: ${manifest.background?.service_worker}<br>
+                        🔧 Module Type: ${manifest.background?.type || 'Not specified'}<br>
+                        🔐 OAuth2 Client ID: <code>${manifest.oauth2?.client_id?.substring(0, 20)}...</code><br>
+                        🎯 OAuth2 Scopes: ${manifest.oauth2?.scopes?.join(', ')}<br>
+                        🔗 Expected Redirect URI: <code>https://${extensionId}.chromiumapp.org/</code>
+                    `;
+                    
+                    showStatus('config-status', configInfo, 'success');
+                    addLog('✅ Configuration check passed');
+                } else {
+                    showStatus('config-status', '❌ Extension context not available', 'error');
+                    addLog('❌ Extension context not available');
+                }
+            } catch (error) {
+                const errorMsg = `❌ Configuration check failed: ${error.message}`;
+                showStatus('config-status', errorMsg, 'error');
+                addLog(errorMsg);
+            }
+        }
+        
+        async function testOAuth1() {
+            try {
+                addLog('🔐 Testing OAuth Method 1 (launchWebAuthFlow)...');
+                showStatus('oauth1-status', 'Testing OAuth Method 1...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const response = await chrome.runtime.sendMessage({
+                        type: 'OAUTH_LOGIN'
+                    });
+                    
+                    if (response.success) {
+                        const successMsg = `
+                            ✅ OAuth Method 1 successful!<br>
+                            🎉 Access token received: <code>${response.token.substring(0, 30)}...</code><br>
+                            ⏰ Expires at: ${new Date(response.expiresAt).toLocaleString()}
+                        `;
+                        showStatus('oauth1-status', successMsg, 'success');
+                        addLog('✅ OAuth Method 1 successful');
+                    } else {
+                        const errorMsg = `❌ OAuth Method 1 failed: ${response.error}`;
+                        showStatus('oauth1-status', errorMsg, 'error');
+                        addLog(errorMsg);
+                    }
+                } else {
+                    const errorMsg = '❌ Extension context not available';
+                    showStatus('oauth1-status', errorMsg, 'error');
+                    addLog(errorMsg);
+                }
+            } catch (error) {
+                const errorMsg = `❌ OAuth Method 1 error: ${error.message}`;
+                showStatus('oauth1-status', errorMsg, 'error');
+                addLog(errorMsg);
+            }
+        }
+        
+        async function testOAuth2() {
+            try {
+                addLog('🔐 Testing OAuth Method 2 (getAuthToken)...');
+                showStatus('oauth2-status', 'Testing OAuth Method 2...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const response = await chrome.runtime.sendMessage({
+                        type: 'OAUTH_LOGIN_ALT'
+                    });
+                    
+                    if (response.success) {
+                        const successMsg = `
+                            ✅ OAuth Method 2 successful!<br>
+                            🎉 Access token received: <code>${response.token.substring(0, 30)}...</code><br>
+                            ⏰ Expires at: ${new Date(response.expiresAt).toLocaleString()}
+                        `;
+                        showStatus('oauth2-status', successMsg, 'success');
+                        addLog('✅ OAuth Method 2 successful');
+                    } else {
+                        const errorMsg = `❌ OAuth Method 2 failed: ${response.error}`;
+                        showStatus('oauth2-status', errorMsg, 'error');
+                        addLog(errorMsg);
+                    }
+                } else {
+                    const errorMsg = '❌ Extension context not available';
+                    showStatus('oauth2-status', errorMsg, 'error');
+                    addLog(errorMsg);
+                }
+            } catch (error) {
+                const errorMsg = `❌ OAuth Method 2 error: ${error.message}`;
+                showStatus('oauth2-status', errorMsg, 'error');
+                addLog(errorMsg);
+            }
+        }
+        
+        async function checkToken() {
+            try {
+                addLog('🔍 Checking stored token...');
+                showStatus('token-status', 'Checking stored token...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.storage) {
+                    const result = await chrome.storage.local.get(['access_token', 'token_expires_at', 'auth']);
+                    
+                    if (result.access_token) {
+                        const isExpired = Date.now() >= result.token_expires_at;
+                        const tokenInfo = `
+                            ✅ Access token found<br>
+                            🔑 Token: <code>${result.access_token.substring(0, 30)}...</code><br>
+                            ⏰ Expires: ${new Date(result.token_expires_at).toLocaleString()}<br>
+                            📊 Status: ${isExpired ? '❌ Expired' : '✅ Valid'}<br>
+                            📦 Auth object: ${result.auth ? '✅ Present' : '❌ Missing'}
+                        `;
+                        showStatus('token-status', tokenInfo, isExpired ? 'warning' : 'success');
+                        addLog(`✅ Token found, status: ${isExpired ? 'expired' : 'valid'}`);
+                    } else {
+                        const noTokenMsg = '⚠️ No access token found in storage';
+                        showStatus('token-status', noTokenMsg, 'warning');
+                        addLog(noTokenMsg);
+                    }
+                } else {
+                    const errorMsg = '❌ Chrome storage not available';
+                    showStatus('token-status', errorMsg, 'error');
+                    addLog(errorMsg);
+                }
+            } catch (error) {
+                const errorMsg = `❌ Token check failed: ${error.message}`;
+                showStatus('token-status', errorMsg, 'error');
+                addLog(errorMsg);
+            }
+        }
+        
+        function clearLogs() {
+            logs = [];
+            document.getElementById('logs').textContent = 'Logs cleared...';
+            addLog('📝 Logs cleared');
+        }
+        
+        function exportLogs() {
+            const logText = logs.join('\n');
+            const blob = new Blob([logText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `job-tracker-oauth-logs-${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            addLog('📤 Logs exported');
+        }
+        
+        // Auto-run configuration check on load
+        window.addEventListener('load', () => {
+            addLog('🚀 OAuth Debug Center loaded');
+            checkConfig();
+        });
+        
+        // Monitor for background script messages (if possible)
+        if (typeof chrome !== 'undefined' && chrome.runtime) {
+            chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+                if (message.type === 'DEBUG_LOG') {
+                    addLog(`📡 Background: ${message.message}`);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

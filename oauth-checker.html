@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAuth Configuration Checker</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .info-box {
+            background: #dbeafe;
+            border: 1px solid #93c5fd;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 16px 0;
+        }
+        .success { background: #d1fae5; border-color: #a7f3d0; }
+        .error { background: #fee2e2; border-color: #fca5a5; }
+        .warning { background: #fef3c7; border-color: #fcd34d; }
+        .code {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 14px;
+            word-break: break-all;
+            margin: 8px 0;
+        }
+        .button {
+            background: #0077b5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .button:hover { background: #005885; }
+        .step {
+            margin: 20px 0;
+            padding: 16px;
+            border-left: 4px solid #0077b5;
+            background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 OAuth Configuration Checker</h1>
+        
+        <div class="info-box">
+            <h3>Current Status: OAuth Flow Working, But Redirect URI Not Authorized</h3>
+            <p>The extension is correctly configured, but Google Cloud Console needs the redirect URI added.</p>
+        </div>
+        
+        <div class="step">
+            <h3>Step 1: Verify Extension Configuration</h3>
+            <button class="button" onclick="checkExtensionConfig()">Check Extension Config</button>
+            <div id="extension-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 2: Get Current Extension Details</h3>
+            <button class="button" onclick="getExtensionDetails()">Get Extension Details</button>
+            <div id="extension-details"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 3: Test OAuth Flow</h3>
+            <button class="button" onclick="testOAuthFlow()">Test OAuth Flow</button>
+            <div id="oauth-status"></div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 4: Google Cloud Console Instructions</h3>
+            <div class="info-box warning">
+                <h4>🚨 Action Required: Add Redirect URI to Google Cloud Console</h4>
+                <p><strong>1.</strong> Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console - Credentials</a></p>
+                <p><strong>2.</strong> Find and edit OAuth client: <code>970999921203-rt2a8kl0ur2hkpsbq3loch6ask4bl8t4.apps.googleusercontent.com</code></p>
+                <p><strong>3.</strong> Add this redirect URI:</p>
+                <div class="code" id="redirect-uri-display">
+                    https://keklbpamlipeaehljcecbihpbielbdca.chromiumapp.org/
+                </div>
+                <p><strong>4.</strong> Save the configuration</p>
+                <p><strong>5.</strong> Wait 2-3 minutes for changes to propagate</p>
+            </div>
+        </div>
+        
+        <div class="step">
+            <h3>Step 5: Verify Fix</h3>
+            <button class="button" onclick="verifyOAuthFix()">Verify OAuth Fix</button>
+            <div id="verification-status"></div>
+        </div>
+    </div>
+
+    <script>
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="info-box ${type}">${message}</div>`;
+        }
+        
+        async function checkExtensionConfig() {
+            try {
+                showStatus('extension-status', 'Checking extension configuration...', 'info');
+                
+                // Check if we're in an extension context
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const extensionId = chrome.runtime.id;
+                    const expectedRedirectUri = `https://${extensionId}.chromiumapp.org/`;
+                    
+                    showStatus('extension-status', `
+                        ✅ Extension context detected<br>
+                        📋 Extension ID: <code>${extensionId}</code><br>
+                        🔗 Expected Redirect URI: <code>${expectedRedirectUri}</code><br>
+                        🎯 Client ID: <code>970999921203-rt2a8kl0ur2hkpsbq3loch6ask4bl8t4.apps.googleusercontent.com</code>
+                    `, 'success');
+                    
+                    // Update the redirect URI display
+                    document.getElementById('redirect-uri-display').textContent = expectedRedirectUri;
+                    
+                } else {
+                    showStatus('extension-status', '❌ Not running in extension context. Please open this page through the extension.', 'error');
+                }
+            } catch (error) {
+                showStatus('extension-status', `❌ Error checking configuration: ${error.message}`, 'error');
+            }
+        }
+        
+        async function getExtensionDetails() {
+            try {
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const manifest = chrome.runtime.getManifest();
+                    const extensionId = chrome.runtime.id;
+                    
+                    showStatus('extension-details', `
+                        📦 Extension Name: ${manifest.name}<br>
+                        🏷️ Version: ${manifest.version}<br>
+                        🆔 Extension ID: <code>${extensionId}</code><br>
+                        🔧 Manifest Version: ${manifest.manifest_version}<br>
+                        🔐 OAuth2 Client ID: <code>${manifest.oauth2?.client_id || 'Not found in manifest'}</code><br>
+                        🎯 Required Redirect URI: <code>https://${extensionId}.chromiumapp.org/</code>
+                    `, 'success');
+                } else {
+                    showStatus('extension-details', '❌ Extension context not available', 'error');
+                }
+            } catch (error) {
+                showStatus('extension-details', `❌ Error getting extension details: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testOAuthFlow() {
+            try {
+                showStatus('oauth-status', 'Testing OAuth flow...', 'info');
+                
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    const response = await chrome.runtime.sendMessage({
+                        type: 'OAUTH_LOGIN'
+                    });
+                    
+                    if (response.success) {
+                        showStatus('oauth-status', `
+                            ✅ OAuth flow successful!<br>
+                            🎉 Access token received<br>
+                            ⏰ Token expires at: ${new Date(response.expiresAt).toLocaleString()}
+                        `, 'success');
+                    } else {
+                        if (response.error.includes('redirect_uri_mismatch')) {
+                            showStatus('oauth-status', `
+                                ❌ OAuth failed: redirect_uri_mismatch<br>
+                                🔧 <strong>Action needed:</strong> Add the redirect URI to Google Cloud Console<br>
+                                📋 Error: ${response.error}
+                            `, 'error');
+                        } else {
+                            showStatus('oauth-status', `❌ OAuth failed: ${response.error}`, 'error');
+                        }
+                    }
+                } else {
+                    showStatus('oauth-status', '❌ Extension context not available', 'error');
+                }
+            } catch (error) {
+                showStatus('oauth-status', `❌ Error testing OAuth: ${error.message}`, 'error');
+            }
+        }
+        
+        async function verifyOAuthFix() {
+            try {
+                showStatus('verification-status', 'Verifying OAuth fix...', 'info');
+                
+                // Wait a moment then test
+                setTimeout(async () => {
+                    await testOAuthFlow();
+                    
+                    // Check if we have a stored token
+                    if (typeof chrome !== 'undefined' && chrome.storage) {
+                        const result = await chrome.storage.local.get(['access_token', 'token_expires_at']);
+                        
+                        if (result.access_token) {
+                            const isExpired = Date.now() >= result.token_expires_at;
+                            showStatus('verification-status', `
+                                ✅ OAuth fix verified!<br>
+                                🔑 Access token found in storage<br>
+                                ⏰ Token status: ${isExpired ? '❌ Expired' : '✅ Valid'}<br>
+                                📅 Expires: ${new Date(result.token_expires_at).toLocaleString()}<br>
+                                🎉 Extension is ready to use!
+                            `, 'success');
+                        } else {
+                            showStatus('verification-status', '⚠️ No access token found. Please try the OAuth flow again.', 'warning');
+                        }
+                    }
+                }, 1000);
+                
+            } catch (error) {
+                showStatus('verification-status', `❌ Error verifying fix: ${error.message}`, 'error');
+            }
+        }
+        
+        // Auto-check configuration on load
+        window.addEventListener('load', () => {
+            checkExtensionConfig();
+            getExtensionDetails();
+        });
+    </script>
+</body>
+</html>

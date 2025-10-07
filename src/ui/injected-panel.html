@@ -1,0 +1,90 @@
+<!-- Job Tracker Floating Panel -->
+<div class="job-tracker-panel">
+  <div class="job-tracker-header">
+    <h3>📋 Job Tracker</h3>
+    <button id="job-tracker-close" class="job-tracker-close-btn" title="Close">×</button>
+  </div>
+  
+  <div class="job-tracker-content">
+    <form id="job-tracker-form">
+      <div class="job-tracker-field">
+        <label for="job-tracker-company-name">Company Name *</label>
+        <input 
+          type="text" 
+          id="job-tracker-company-name" 
+          placeholder="Enter company name"
+          required
+        >
+      </div>
+      
+      <div class="job-tracker-field">
+        <label for="job-tracker-location">Location</label>
+        <input 
+          type="text" 
+          id="job-tracker-location" 
+          placeholder="Enter job location"
+        >
+      </div>
+      
+      <div class="job-tracker-field">
+        <label for="job-tracker-job-title">Job Title *</label>
+        <input 
+          type="text" 
+          id="job-tracker-job-title" 
+          placeholder="Enter job title"
+          required
+        >
+      </div>
+      
+      <div class="job-tracker-field">
+        <label for="job-tracker-job-id">Job ID</label>
+        <input 
+          type="text" 
+          id="job-tracker-job-id" 
+          placeholder="Enter job ID (optional)"
+        >
+      </div>
+      
+      <div class="job-tracker-field">
+        <label for="job-tracker-job-link">Job Link</label>
+        <input 
+          type="url" 
+          id="job-tracker-job-link" 
+          placeholder="Enter job URL"
+        >
+      </div>
+      
+      <div class="job-tracker-field">
+        <label for="job-tracker-application-date">Application Date</label>
+        <input 
+          type="date" 
+          id="job-tracker-application-date"
+        >
+      </div>
+    </form>
+  </div>
+  
+  <div class="job-tracker-footer">
+    <div class="job-tracker-status" id="job-tracker-status">
+      <span id="job-tracker-status-text">Ready to save</span>
+    </div>
+    
+    <div class="job-tracker-actions">
+      <button id="job-tracker-save" class="job-tracker-btn job-tracker-btn-primary">
+        💾 Save to Sheet
+      </button>
+      <button id="job-tracker-cancel" class="job-tracker-btn job-tracker-btn-secondary">
+        Cancel
+      </button>
+    </div>
+    
+    <div class="job-tracker-links">
+      <button id="job-tracker-settings" class="job-tracker-link-btn">
+        ⚙️ Settings
+      </button>
+      <button id="job-tracker-auth" class="job-tracker-link-btn">
+        🔐 Sign In
+      </button>
+    </div>
+  </div>
+</div>

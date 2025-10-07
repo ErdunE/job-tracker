@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Tracker</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <h1>📋 Job Tracker</h1>
+      <div class="status-indicator" id="status-indicator">
+        <span class="status-dot"></span>
+        <span class="status-text">Checking...</span>
+      </div>
+    </header>
+    
+    <main class="popup-content">
+      <!-- Authentication Section -->
+      <section class="popup-section">
+        <div class="auth-status" id="auth-status">
+          <div class="auth-info">
+            <span class="auth-icon">🔐</span>
+            <span class="auth-text">Not signed in</span>
+          </div>
+          <button id="auth-button" class="auth-btn">
+            Sign In
+          </button>
+        </div>
+      </section>
+      
+      <!-- OAuth2 Login -->
+      <section class="popup-section">
+        <h3>Google Authentication</h3>
+        <div class="action-buttons">
+          <button id="oauth-login" class="action-btn primary">
+            🔐 Sign in with Google
+          </button>
+        </div>
+        <div id="oauth-status" class="status-message" style="display: none;"></div>
+      </section>
+      
+      <!-- Quick Actions -->
+      <section class="popup-section">
+        <h3>Quick Actions</h3>
+        <div class="action-buttons">
+          <button id="open-settings" class="action-btn primary">
+            ⚙️ Settings
+          </button>
+          <button id="detect-current" class="action-btn secondary">
+            🔍 Detect Job
+          </button>
+        </div>
+      </section>
+      
+      <!-- Current Page Info -->
+      <section class="popup-section" id="current-page-section" style="display: none;">
+        <h3>Current Page</h3>
+        <div class="page-info">
+          <div class="page-url" id="current-url"></div>
+          <div class="page-status" id="page-status"></div>
+        </div>
+      </section>
+      
+      <!-- Job Data Preview -->
+      <section class="popup-section" id="job-data-section" style="display: none;">
+        <h3>Detected Job</h3>
+        <div class="job-preview" id="job-preview">
+          <!-- Job data will be populated here -->
+        </div>
+        <button id="save-job" class="action-btn primary">
+          💾 Save to Sheet
+        </button>
+      </section>
+      
+      <!-- Settings Status -->
+      <section class="popup-section">
+        <h3>Configuration</h3>
+        <div class="config-status">
+          <div class="config-item">
+            <span class="config-label">Google Sheet:</span>
+            <span class="config-value" id="sheet-status">Not configured</span>
+          </div>
+          <div class="config-item">
+            <span class="config-label">Auto-open:</span>
+            <span class="config-value" id="auto-open-status">Disabled</span>
+          </div>
+        </div>
+      </section>
+    </main>
+    
+    <footer class="popup-footer">
+      <div class="footer-links">
+        <button id="help-btn" class="footer-link">Help</button>
+        <button id="feedback-btn" class="footer-link">Feedback</button>
+      </div>
+      <div class="version">v1.0.0</div>
+    </footer>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>

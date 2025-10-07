@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Tracker - Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-container">
+    <header class="options-header">
+      <h1>📋 Job Tracker Settings</h1>
+      <p>Configure your Google Sheet and job tracking preferences</p>
+    </header>
+    
+    <main class="options-content">
+      <form id="settings-form">
+        <!-- Google Sheet Configuration -->
+        <section class="options-section">
+          <h2>📊 Google Sheet Configuration</h2>
+          
+          <div class="field-group">
+            <label for="sheet-url">Google Sheet URL *</label>
+            <input 
+              type="url" 
+              id="sheet-url" 
+              placeholder="https://docs.google.com/spreadsheets/d/..."
+              required
+            >
+            <div class="field-help">
+              Paste your Google Sheet URL here. Make sure the sheet is accessible to your Google account.
+            </div>
+          </div>
+          
+          <div class="field-group">
+            <label for="sheet-name">Sheet Name</label>
+            <input 
+              type="text" 
+              id="sheet-name" 
+              placeholder="Sheet1"
+              value="Sheet1"
+            >
+            <div class="field-help">
+              Name of the sheet within your spreadsheet (default: Sheet1)
+            </div>
+          </div>
+          
+          <div class="field-group">
+            <button type="button" id="test-connection" class="test-btn">
+              🔗 Test Connection
+            </button>
+            <div id="connection-status" class="status-message"></div>
+          </div>
+        </section>
+        
+        <!-- Panel Behavior -->
+        <section class="options-section">
+          <h2>🎛️ Panel Behavior</h2>
+          
+          <div class="field-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="auto-open" checked>
+              <span class="checkmark"></span>
+              Automatically show panel on job pages
+            </label>
+            <div class="field-help">
+              When enabled, the job tracker panel will automatically appear when you visit job posting pages.
+            </div>
+          </div>
+        </section>
+        
+        <!-- Site Settings -->
+        <section class="options-section">
+          <h2>🌐 Supported Job Sites</h2>
+          <p>Choose which job sites to track:</p>
+          
+          <div class="site-settings">
+            <label class="checkbox-label">
+              <input type="checkbox" id="site-linkedin" checked>
+              <span class="checkmark"></span>
+              LinkedIn Jobs
+            </label>
+            
+            <label class="checkbox-label">
+              <input type="checkbox" id="site-lever" checked>
+              <span class="checkmark"></span>
+              Lever
+            </label>
+            
+            <label class="checkbox-label">
+              <input type="checkbox" id="site-greenhouse" checked>
+              <span class="checkmark"></span>
+              Greenhouse
+            </label>
+            
+            <label class="checkbox-label">
+              <input type="checkbox" id="site-workday" checked>
+              <span class="checkmark"></span>
+              Workday
+            </label>
+            
+            <label class="checkbox-label">
+              <input type="checkbox" id="site-indeed" checked>
+              <span class="checkmark"></span>
+              Indeed
+            </label>
+          </div>
+        </section>
+        
+        <!-- Authentication -->
+        <section class="options-section">
+          <h2>🔐 Authentication</h2>
+          
+          <div class="auth-status">
+            <div id="auth-status" class="status-message">
+              Checking authentication status...
+            </div>
+            <button type="button" id="auth-button" class="auth-btn">
+              🔐 Sign In
+            </button>
+          </div>
+        </section>
+        
+        <!-- Actions -->
+        <section class="options-section">
+          <h2>⚙️ Actions</h2>
+          
+          <div class="action-buttons">
+            <button type="submit" id="save-settings" class="primary-btn">
+              💾 Save Settings
+            </button>
+            <button type="button" id="reset-settings" class="secondary-btn">
+              🔄 Reset to Defaults
+            </button>
+            <button type="button" id="export-settings" class="secondary-btn">
+              📤 Export Settings
+            </button>
+            <button type="button" id="import-settings" class="secondary-btn">
+              📥 Import Settings
+            </button>
+          </div>
+        </section>
+      </form>
+    </main>
+    
+    <footer class="options-footer">
+      <div class="footer-content">
+        <p>Job Tracker v1.0.0</p>
+        <div class="footer-links">
+          <a href="#" id="help-link">Help</a>
+          <a href="#" id="feedback-link">Feedback</a>
+          <a href="#" id="privacy-link">Privacy</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+  
+  <!-- Hidden file input for settings import -->
+  <input type="file" id="import-file" accept=".json" style="display: none;">
+  
+  <script src="options.js"></script>
+</body>
+</html>

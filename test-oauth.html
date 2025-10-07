@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Tracker OAuth2 Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #0077b5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 0;
+            display: block;
+            width: 100%;
+        }
+        .test-button:hover {
+            background: #005885;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        .success { background: #d1fae5; color: #065f46; }
+        .error { background: #fee2e2; color: #991b1b; }
+        .info { background: #dbeafe; color: #1e40af; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🔐 Job Tracker OAuth2 Test</h1>
+        <p>This page tests the OAuth2 integration for the Job Tracker Chrome Extension.</p>
+        
+        <button id="test-oauth" class="test-button">Test OAuth2 Login</button>
+        <button id="test-token" class="test-button">Check Stored Token</button>
+        <button id="test-sheets" class="test-button">Test Google Sheets API</button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        
+        <h3>Test Results:</h3>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const statusDiv = document.getElementById('status');
+        const resultsDiv = document.getElementById('results');
+        
+        function showStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+        
+        function addResult(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.textContent = message;
+            resultsDiv.appendChild(div);
+        }
+        
+        document.getElementById('test-oauth').addEventListener('click', async () => {
+            try {
+                showStatus('Testing OAuth2 login...', 'info');
+                
+                const response = await chrome.runtime.sendMessage({
+                    type: 'OAUTH_LOGIN'
+                });
+                
+                if (response.success) {
+                    showStatus('✅ OAuth2 login successful!', 'success');
+                    addResult(`✅ OAuth2 login successful! Token: ${response.token.substring(0, 20)}...`, 'success');
+                } else {
+                    showStatus(`❌ OAuth2 login failed: ${response.error}`, 'error');
+                    addResult(`❌ OAuth2 login failed: ${response.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Test failed: ${error.message}`, 'error');
+                addResult(`❌ Test failed: ${error.message}`, 'error');
+            }
+        });
+        
+        document.getElementById('test-token').addEventListener('click', async () => {
+            try {
+                const result = await chrome.storage.local.get(['access_token', 'token_expires_at']);
+                
+                if (result.access_token) {
+                    const expiresAt = result.token_expires_at;
+                    const isExpired = Date.now() >= expiresAt;
+                    
+                    showStatus('✅ Token found in storage', 'success');
+                    addResult(`✅ Token found: ${result.access_token.substring(0, 20)}...`, 'success');
+                    addResult(`⏰ Expires at: ${new Date(expiresAt).toLocaleString()}`, isExpired ? 'error' : 'info');
+                    addResult(`🔍 Status: ${isExpired ? 'EXPIRED' : 'VALID'}`, isExpired ? 'error' : 'success');
+                } else {
+                    showStatus('❌ No token found in storage', 'error');
+                    addResult('❌ No token found in storage', 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Token check failed: ${error.message}`, 'error');
+                addResult(`❌ Token check failed: ${error.message}`, 'error');
+            }
+        });
+        
+        document.getElementById('test-sheets').addEventListener('click', async () => {
+            try {
+                showStatus('Testing Google Sheets API...', 'info');
+                
+                // This would require a configured sheet URL
+                const response = await chrome.runtime.sendMessage({
+                    type: 'GET_SETTINGS'
+                });
+                
+                if (response.success && response.data.sheetUrl) {
+                    addResult('✅ Google Sheets configuration found', 'success');
+                    addResult(`📊 Sheet URL: ${response.data.sheetUrl}`, 'info');
+                } else {
+                    addResult('⚠️ No Google Sheet configured yet', 'info');
+                    addResult('💡 Configure your sheet in the extension options', 'info');
+                }
+            } catch (error) {
+                showStatus(`❌ Sheets test failed: ${error.message}`, 'error');
+                addResult(`❌ Sheets test failed: ${error.message}`, 'error');
+            }
+        });
+    </script>
+</body>
+</html>
